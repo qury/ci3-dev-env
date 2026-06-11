@@ -3,15 +3,27 @@ services:
     build:
       context: .
       dockerfile: docker/Dockerfile
+    container_name: ci_app
     ports:
       - "8081:80"
     volumes:
       - ./app:/app
+      # - ./docker/nginx.conf:/etc/nginx/http.d/default.conf
+    environment:
+      - CI_ENV=development
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
       redis:
         condition: service_started
+    networks:
+      - ci3_dev_network
 
   redis:
     image: valkey/valkey:7-alpine
+    container_name: ci_cache
+    networks:
+      - ci3_dev_network
+
+networks:
+  ci3_dev_network:

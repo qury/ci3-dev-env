@@ -1,0 +1,4 @@
+app/vendor/
+app/application/logs/
+app/application/cache/
+app/application/sessions/

@@ -31,5 +31,13 @@
 	"require-dev": {
 		"mikey179/vfsstream": "1.6.*",
 		"phpunit/phpunit": "4.* || 5.* || 9.*"
+	},
+	"autoload": {
+		"psr-4": {
+			"App\\Controllers\\": "application/controllers",
+			"App\\Models\\": "application/models",
+			"App\\Libraries\\": "application/libraries",
+			"App\\": "application/"
+		}
 	}
 }
