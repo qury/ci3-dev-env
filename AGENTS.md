@@ -1,36 +1,34 @@
 # AGENTS.md
 
-## What this repo is
+## Repo
 
-Docker dev environment for CodeIgniter 3. PHP 7.4, Alpine, nginx+php-fpm, redis/memcache.
-
-## Structure
+Docker dev environment for CodeIgniter 3 (PHP 7.4, Alpine, nginx+php-fpm, redis/memcache).
 
 | Path | Purpose |
 |---|---|
-| `app/` | CodeIgniter 3 app (framework in `system/`, app code in `application/`) |
+| `app/` | CI3 app (framework `system/`, app code `application/`) |
 | `app/index.php` | Entry point |
-| `docker/` | **Empty** — Docker config files are not yet created |
-| `README.md` | Short feature overview (no setup instructions) |
+| `docker/` | Dockerfile, nginx.conf, entrypoint.sh |
+| `docker-compose.yml` | `app` (nginx+php-fpm, port 8081) + `redis` (valkey) |
 
-## State
-
-- Not a git repo. No docker-compose.yml, Dockerfile, Makefile, or .env exist yet.
-- The project is in an initial scaffold state.
+No Makefile, `.env`, git repo, or CI/tooling config exist yet. Initial scaffold state.
 
 ## Commands
 
 ```sh
-# Run CI3 tests with coverage
+docker compose up -d
+```
+
+Builds and serves the app at `http://localhost:8081`. The `app/` directory is bind-mounted — PHP changes take effect immediately. Redis connection hostname is `redis:6379`.
+
+```sh
 composer test:coverage
 ```
 
-Test script via `composer.json:20-22` — runs PHPUnit with SQLite config under `tests/travis/sqlite.phpunit.xml`.
+Runs `phpunit --coverage-text --configuration tests/travis/sqlite.phpunit.xml` with `XDEBUG_MODE=coverage`.
 
-A `post-install-cmd` / `post-update-cmd` workaround patches `vfsStream.php` (`sed -i s/name{0}/name[0]/ ...`) — run `composer install` / `composer update` if you modify deps.
-
-No lint, typecheck, or CI commands are configured.
+Post-install/update workaround patches `vfsStream.php` (`sed -i s/name{0}/name[0]/ vendor/mikey179/vfsstream/...`). Run `composer install`/`update` if deps change.
 
 ## Framework
 
-Standard CodeIgniter 3. Composer requires `php >=5.3.7`. Dev deps: `phpunit ^9` (or 4/5), `mikey179/vfsstream 1.6.*`.
+Standard CI3. `php >=5.3.7`. Dev deps: `phpunit ^9` (or 4/5), `mikey179/vfsstream 1.6.*`.
