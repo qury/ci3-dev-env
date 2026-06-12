@@ -2,7 +2,7 @@ FROM php:7.4-fpm-alpine
 
 COPY --from=mlocati/php-extension-installer /usr/bin/install-php-extensions /usr/local/bin/
 
-RUN install-php-extensions redis xdebug @composer
+RUN install-php-extensions redis xdebug pgsql pdo_pgsql sqlsrv pdo_sqlsrv xsl @composer
 
 RUN apk add --no-cache nginx libcap
 

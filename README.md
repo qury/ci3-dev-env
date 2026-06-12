@@ -55,8 +55,75 @@ CI3 is configured to use Redis for both sessions (`sess_driver = redis`) and cac
 
 ## PHP extensions installed
 
-- redis (via `mlocati/php-extension-installer`)
-- xdebug (via `mlocati/php-extension-installer`)
+- redis, xdebug (via `mlocati/php-extension-installer`)
+- pgsql, pdo_pgsql (PostgreSQL)
+- sqlsrv, pdo_sqlsrv (SQL Server via MS ODBC Driver 18)
+- xsl (required by onelogin/php-saml)
+
+## SAML Authentication (SSO)
+
+The application supports SAML 2.0 single sign-on via [onelogin/php-saml](https://github.com/onelogin/php-saml), compatible with **Keycloak** and **Azure Entra ID**.
+
+### Configuration
+
+Edit `app/application/config/saml.php`:
+
+| Setting | Default | Description |
+|---|---|---|
+| `idp_choice` | `keycloak` | Set to `keycloak` or `azure` |
+| `sp.entityId` | `ci3-saml-sp` | Your SP identifier (must match IDP config) |
+| `sp.assertionConsumerService.url` | `http://localhost:8081/auth/acs` | ACS endpoint the IDP sends responses to |
+| `sp.singleLogoutService.url` | `http://localhost:8081/auth/sls` | SLS endpoint for logout |
+| `default_login_destination` | `dashboard` | Where to redirect after successful login |
+| `default_logout_destination` | `auth/login` | Where to redirect after logout |
+
+Fill in the values under `idp.keycloak` or `idp.azure` with your IDP's metadata. Replace the placeholder `x509cert` with your IDP's signing certificate.
+
+### IDP Setup Guides
+
+**Keycloak** (`idp_choice: 'keycloak'`):
+1. Create a client with protocol **SAML**
+2. Set **Client ID** to match `sp.entityId` (default: `ci3-saml-sp`)
+3. Add `sp.assertionConsumerService.url` to **Valid Redirect URIs**
+4. Set **Master SAML Processing URL** to the ACS URL
+5. In the **Installation** tab, select **SAML Metadata** and copy the entityId, SSO URL, SLO URL, and `x509cert` into the config
+
+**Azure Entra ID** (`idp_choice: 'azure'`):
+1. Register an app in **App registrations** → **New registration**
+2. Set **Identifier URI** to match `sp.entityId` under **Expose an API** (see `sp.x509cert` for self-signed cert instructions)
+3. Under **Single sign-on** → **SAML-based**, set the ACS URL
+4. Download the **Federation Metadata XML** and extract the entityId, Login URL, Logout URL, and signing certificate
+
+### Endpoints
+
+| Route | Method | Purpose |
+|---|---|---|
+| `/auth/metadata` | GET | SP metadata XML (register with your IDP) |
+| `/auth/login` | GET | Initiates SSO (redirects to IDP) |
+| `/auth/acs` | POST | Assertion Consumer Service (IDP posts here) |
+| `/auth/sls` | GET | Single Logout Service |
+| `/auth/logout` | GET | Destroys local session and initiates SLO |
+
+### Protecting controllers
+
+Extend `MY_Controller` instead of `CI_Controller` to require authentication:
+
+```php
+class Dashboard extends MY_Controller
+{
+    public function index()
+    {
+        $user = $this->saml_user; // array of mapped attributes
+        $this->load->view('dashboard', compact('user'));
+    }
+}
+```
+
+Controllers that extend `CI_Controller` directly (like `Auth` and `Welcome`) remain publicly accessible.
+
+### Attribute mapping
+
+SAML attributes from the IDP are mapped to friendly keys in `config/saml.php` under `attribute_mapping`. The library tries each possible claim name in order and uses the first match.
 
 ## Assumptions
 

@@ -2,3 +2,4 @@ app/vendor/
 app/application/logs/
 app/application/cache/
 app/application/sessions/
+app/application/config/saml.php
